@@ -12,10 +12,16 @@ interface CuentaCobroFormProps {
   proveedorId: string;
 }
 
+const OBSERVACIONES_MAX = 2000;
+
 const cuentaCobroSchema = z.object({
   proveedorId: z.string(),
-  fecha: z.string(),
   estado: z.string(),
+  observacionesProveedor: z
+    .string()
+    .trim()
+    .min(1, 'Indica las fechas en que prestaste el servicio')
+    .max(OBSERVACIONES_MAX, `Máximo ${OBSERVACIONES_MAX} caracteres`),
   item1_descripcion: z.string().min(1, 'Se requiere al menos un item'),
   item1_valor: z.number({
     required_error: "El valor es requerido",
@@ -56,8 +62,8 @@ export default function CuentaCobroForm({ proveedorId }: CuentaCobroFormProps) {
     mode: 'onChange',
     defaultValues: {
       proveedorId,
-      fecha: new Date().toISOString().split('T')[0],
-      estado: 'Pendiente'
+      estado: 'Pendiente',
+      observacionesProveedor: ''
     }
   });
 
@@ -120,18 +126,30 @@ export default function CuentaCobroForm({ proveedorId }: CuentaCobroFormProps) {
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        <ItemsList register={register} errors={errors} />
+
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1">Fecha</label>
-          <input
-            type="date"
-            {...register('fecha')}
-            className="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white"
+          <label htmlFor="observacionesProveedor" className="block text-sm font-medium text-gray-300">
+            Fechas de prestación del servicio y observaciones <span className="text-red-500">*</span>
+          </label>
+          <p id="observacionesProveedor-ayuda" className="mt-1 text-xs text-gray-400">
+            Indica en qué fechas prestaste el servicio y cualquier otra observación sobre esta cuenta de cobro.
+          </p>
+          <textarea
+            id="observacionesProveedor"
+            rows={4}
+            maxLength={OBSERVACIONES_MAX}
+            aria-describedby="observacionesProveedor-ayuda"
+            aria-invalid={errors.observacionesProveedor ? 'true' : 'false'}
+            {...register('observacionesProveedor')}
+            className="mt-2 block w-full rounded-md bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+            placeholder="Ej: Servicio prestado del 1 al 30 de noviembre de 2026."
           />
-          {errors.fecha && <p className="mt-1 text-sm text-red-500">{errors.fecha.message}</p>}
+          {errors.observacionesProveedor && (
+            <p className="mt-1 text-sm text-red-500">{errors.observacionesProveedor.message}</p>
+          )}
         </div>
 
-        <ItemsList register={register} errors={errors} />
-        
         <DocumentUpload onFileSelected={setParafiscales} error={errors.parafiscalesUrl?.message} selectedFile={parafiscales} />
         
         <SignatureComponent onSave={setFirma} />

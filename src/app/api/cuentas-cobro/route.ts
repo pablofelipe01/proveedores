@@ -21,12 +21,26 @@ export async function POST(request: Request) {
    const data = await request.json();
    console.log('Received data:', data);
 
+   const observacionesProveedor =
+     typeof data.observacionesProveedor === 'string' ? data.observacionesProveedor.trim() : '';
+
+   if (!observacionesProveedor) {
+     return NextResponse.json(
+       { error: 'Indica las fechas en que prestaste el servicio' },
+       { status: 400 }
+     );
+   }
+
+   // La fecha ya no la elige el proveedor: es el día de creación, en hora de Bogotá (YYYY-MM-DD).
+   const fechaCreacion = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+
    const record = await base('CuentasCobro').create([
      {
        fields: {
          Proveedor: [proveedorId],
-         Fecha: data.fecha,
+         Fecha: fechaCreacion,
          Estado: data.estado,
+         ObservacionesProveedor: observacionesProveedor.slice(0, 2000),
          Item1_Descripcion: data.item1_descripcion || '',
          Item1_Valor: data.item1_valor || 0,
          Item2_Descripcion: data.item2_descripcion || '',
